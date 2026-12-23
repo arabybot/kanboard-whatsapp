@@ -10,6 +10,7 @@ import http.server
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -94,12 +95,14 @@ def rpc(login, method, **params):
 
 api = http.server.ThreadingHTTPServer(("0.0.0.0", 0), ArabyBot)
 threading.Thread(target=api.serve_forever, daemon=True).start()
-config = pathlib.Path(tempfile.mkdtemp()) / "config.php"
+work = pathlib.Path(tempfile.mkdtemp())
+shutil.copytree(PLUGIN, work / "WhatsApp", ignore=shutil.ignore_patterns(".git", "tests"))
+config = work / "config.php"
 config.write_text(f"<?php\ndefine('WHATSAPP_ARABYBOT_API', 'http://host.docker.internal:{api.server_port}/api/v1/messages/template');\ndefine('LOG_DRIVER', 'stderr');\n")
 config.chmod(0o666)
 docker("rm", "-f", "kb")
 print(docker("run", "-d", "--name", "kb", "-p", "8085:80", "--add-host", "host.docker.internal:host-gateway",
-             "-v", f"{config}:/var/www/app/data/config.php", "-v", f"{PLUGIN}:/var/www/app/plugins/WhatsApp:ro", f"kanboard/kanboard:{VERSION}").strip()[-200:])
+             "-v", f"{config}:/var/www/app/data/config.php", "-v", f"{work / 'WhatsApp'}:/var/www/app/plugins/WhatsApp", f"kanboard/kanboard:{VERSION}").strip()[-200:])
 for _ in range(60):
     try:
         urllib.request.urlopen(f"{SITE}/?controller=AuthController&action=login", timeout=5).read()
@@ -167,7 +170,8 @@ check("a subtask by its name", len(message) == 1 and ": Try another card http" i
 admin.submit("ProjectViewController", "integrations", {"project_id": project}, action="updateIntegrations", whatsapp_phones="201001112223, 12, not a phone; 201001112223, +971501234567")
 admin.submit("ProjectViewController", "notifications", {"project_id": project}, action="updateNotifications", **{"notification_types[whatsapp]": 1})
 rpc(token, "createTask", title="Second", project_id=project)
-check("a project's numbers, each once, without the wrong ones", sorted(m["to"] for m in sent()) == ["201001112223", "966501234567", "971501234567"])
+phones = sorted(m["to"] for m in sent())
+check("a project's numbers, each once, without the wrong ones; not to people it does not concern", phones == ["201001112223", "971501234567"], phones)
 
 # Overdue
 rpc(token, "createTask", title="Late one", project_id=project, owner_id=sara, date_due="2026-01-05")
