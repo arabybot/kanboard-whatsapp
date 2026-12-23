@@ -136,7 +136,7 @@ answer.update(code=200, body={"id": "m1", "status": "sent"})
 sent()
 
 # People
-token = f"jsonrpc:{re.search(r'[0-9a-f]{60}', admin.open('ConfigController', 'api'))[0]}"
+token = f"jsonrpc:{re.search(r'<strong>([0-9a-f]{40,})</strong>', admin.open('ConfigController', 'api'))[1]}"
 sara = rpc(token, "createUser", username="sara", password="sara-secret", name="Sara", role="app-user")
 project = rpc(token, "createProject", name="Website")
 rpc(token, "addProjectUser", project_id=project, user_id=sara, role="project-member")
