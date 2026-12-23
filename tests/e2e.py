@@ -180,6 +180,11 @@ print(docker("exec", "-w", "/var/www/app", "kb", "./cli", "notification:overdue-
 message = sent()
 check("an overdue task", len(message) == 1 and "Late one" in message[0]["variables"][0] + message[0]["variables"][1] and "overdue" in message[0]["variables"][0], message)
 
+her.submit("UserModificationController", "show", {"user_id": sara}, action="save", id=sara, username="sara", name="Sara", email="", theme="light", timezone="UTC", language="fr_FR", filter="")
+rpc("admin:admin", "createTask", title="Une autre", project_id=project, owner_id=sara)
+message = [m for m in sent() if m["to"] == "966501234567"]
+check("in the language of the person who gets it", len(message) == 1 and "a créé la tâche" in message[0]["variables"][1], message)
+
 # Trouble
 answer.update(code=402, body={"error": {"code": "NO_BALANCE", "message": "The balance is empty."}})
 rpc(token, "createTask", title="Still created", project_id=project, owner_id=sara)
