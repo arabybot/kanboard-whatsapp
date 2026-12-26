@@ -58,10 +58,9 @@ class WhatsApp extends Base implements NotificationInterface
             $this->httpClient->postJson($this->address(), $message, ['Authorization: Bearer '.$key], true, false);
         } catch (InvalidStatusException $e) {
             $answer = json_decode($e->getBody(), true);
-            $reason = is_array($answer) && isset($answer['error']) ? $answer['error'] : [];
-            $reason = is_array($reason) ? ($reason['message'] ?? $reason['code'] ?? '') : $reason;
+            $reason = is_array($answer) ? ($answer['message_en'] ?? $answer['message'] ?? $answer['error_code'] ?? '') : '';
 
-            return trim('ArabyBot answered HTTP '.$e->getStatusCode().'. '.$this->line((string) $reason, 300));
+            return trim('ArabyBot answered HTTP '.$e->getStatusCode().'. '.$this->line(is_scalar($reason) ? (string) $reason : '', 300));
         } catch (ClientException $e) {
             return 'ArabyBot could not be reached';
         }

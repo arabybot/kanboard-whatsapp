@@ -132,7 +132,7 @@ page = test_button()
 message = sent()
 check("the test arrives", "Sent. The message" in page and len(message) == 1 and message[0]["to"] == "201009998877" and message[0]["path"] == "/api/v1/messages/template", (page[-1500:], message))
 check("with the key, the default template and the sender", (message[0]["key"], message[0]["template"], message[0]["language"], message[0]["from"]) == (f"Bearer {KEY}", "kanboard_task", "en", "201000000001"), message)
-answer.update(code=403, body={"error": {"code": "INVALID_KEY", "message": "This key <b>is not</b> active."}})
+answer.update(code=403, body={"success": False, "error_code": "INVALID_KEY", "message": "المفتاح غير مفعّل.", "message_en": "This key <b>is not</b> active."})
 page = test_button()
 check("a refused test shows the reason, safely", "HTTP 403" in page and "This key" in page and "<b>is not</b>" not in page and KEY not in re.sub(r'<input[^>]*whatsapp_key[^>]*>', "", page), page[-1500:])
 answer.update(code=200, body={"id": "m1", "status": "sent"})
@@ -186,7 +186,7 @@ message = [m for m in sent() if m["to"] == "966501234567"]
 check("in the language of the person who gets it", len(message) == 1 and "a créé la tâche" in message[0]["variables"][1], message)
 
 # Trouble
-answer.update(code=402, body={"error": {"code": "NO_BALANCE", "message": "The balance is empty."}})
+answer.update(code=402, body={"success": False, "error_code": "NO_BALANCE", "message": "الرصيد فارغ.", "message_en": "The balance is empty."})
 rpc(token, "createTask", title="Still created", project_id=project, owner_id=sara)
 api.shutdown()
 api.server_close()
